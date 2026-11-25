@@ -22,17 +22,41 @@ function cleanGifts(list) {
 }
 
 let ready;
-const init = db => ready ||= db.batch([
+const init = db => ready ||= initialize(db).catch(error => {
+  ready = undefined;
+  throw error;
+});
+
+async function initialize(db) {
+  await db.batch([
   db.prepare(`CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, admin_token TEXT UNIQUE NOT NULL, name TEXT NOT NULL, budget TEXT NOT NULL DEFAULT '')`),
   db.prepare(`CREATE TABLE IF NOT EXISTS participants (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, token TEXT UNIQUE NOT NULL, edit_token TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
     wishlist TEXT NOT NULL DEFAULT '[]', exclusions TEXT NOT NULL DEFAULT '[]', target_id TEXT, created INTEGER NOT NULL)`),
   db.prepare(`CREATE INDEX IF NOT EXISTS participants_group ON participants (group_id)`),
-]);
+  db.prepare(`CREATE TABLE IF NOT EXISTS draw_versions (group_id TEXT PRIMARY KEY, version TEXT NOT NULL)`),
+  db.prepare(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, group_id TEXT NOT NULL,
+    giver_id TEXT NOT NULL, from_giver INTEGER NOT NULL, text TEXT NOT NULL, sent_at INTEGER)`),
+  db.prepare(`CREATE INDEX IF NOT EXISTS messages_thread ON messages (group_id, giver_id, id)`),
+  ]);
+  // Los mensajes anteriores a esta columna conservan una fecha desconocida.
+  const hasSentAt = async () => (await db.prepare('PRAGMA table_info(messages)').all()).results.some(column => column.name === 'sent_at');
+  if (await hasSentAt()) return;
+  try {
+    await db.prepare('ALTER TABLE messages ADD COLUMN sent_at INTEGER').run();
+  } catch (error) {
+    // Otra instancia del Worker puede haber añadido la columna mientras tanto.
+    if (!await hasSentAt()) throw error;
+  }
+}
 
 const parse = r => ({ ...r, wishlist: JSON.parse(r.wishlist), exclusions: JSON.parse(r.exclusions) });
 const members = async (db, gid) => (await db.prepare('SELECT * FROM participants WHERE group_id = ? ORDER BY created, id').bind(gid).all()).results.map(parse);
 const isDrawn = ps => ps.length > 0 && ps.every(p => p.target_id);
-const resetDraw = (db, gid) => db.prepare('UPDATE participants SET target_id = NULL WHERE group_id = ?').bind(gid);
+const clearMessages = (db, gid) => db.prepare('DELETE FROM messages WHERE group_id = ?').bind(gid);
+const resetDraw = (db, gid) => [
+  db.prepare('UPDATE participants SET target_id = NULL WHERE group_id = ?').bind(gid),
+  clearMessages(db, gid),
+];
 
 const adminView = async (db, g) => {
   const ps = await members(db, g.id);
@@ -46,7 +70,8 @@ export async function handleApi(request, env) {
   const db = env.DB;
   if (!db) return json(500, { error: 'Falta la base de datos (binding DB)' });
   await init(db);
-  const method = request.method, url = new URL(request.url).pathname.replace(/\/$/, '');
+  const requestUrl = new URL(request.url);
+  const method = request.method, url = requestUrl.pathname.replace(/\/$/, '');
   let body = {};
   if (method === 'POST' || method === 'PUT') {
     const raw = await request.text();
@@ -91,7 +116,8 @@ export async function handleApi(request, env) {
       return json(200, await adminView(db, g));
     }
     if (!sub && method === 'DELETE') {
-      await db.batch([db.prepare('DELETE FROM participants WHERE group_id = ?').bind(g.id), db.prepare('DELETE FROM groups WHERE id = ?').bind(g.id)]);
+      await db.batch([clearMessages(db, g.id), db.prepare('DELETE FROM draw_versions WHERE group_id = ?').bind(g.id),
+        db.prepare('DELETE FROM participants WHERE group_id = ?').bind(g.id), db.prepare('DELETE FROM groups WHERE id = ?').bind(g.id)]);
       return json(200, {});
     }
     if (sub === 'participants' && !pid && method === 'POST') {
@@ -99,7 +125,7 @@ export async function handleApi(request, env) {
       if (!name) return json(400, { error: 'Falta el nombre' });
       await db.batch([
         db.prepare('INSERT INTO participants (id, group_id, token, edit_token, name, created) VALUES (?, ?, ?, ?, ?, ?)').bind(token(), g.id, token(), token(), name, Date.now()),
-        resetDraw(db, g.id),
+        ...resetDraw(db, g.id),
       ]);
       return json(200, await adminView(db, g));
     }
@@ -111,7 +137,7 @@ export async function handleApi(request, env) {
         await db.batch([
           db.prepare('DELETE FROM participants WHERE id = ?').bind(pid),
           ...ps.filter(x => x.exclusions.includes(pid)).map(x => db.prepare('UPDATE participants SET exclusions = ? WHERE id = ?').bind(JSON.stringify(x.exclusions.filter(e => e !== pid)), x.id)),
-          resetDraw(db, g.id),
+          ...resetDraw(db, g.id),
         ]);
       } else if (method === 'PUT') {
         const stmts = [];
@@ -120,7 +146,7 @@ export async function handleApi(request, env) {
         if (Array.isArray(body.exclusions)) {
           const valid = new Set(ps.map(x => x.id));
           const ex = [...new Set(body.exclusions)].filter(e => valid.has(e) && e !== pid);
-          stmts.push(db.prepare('UPDATE participants SET exclusions = ? WHERE id = ?').bind(JSON.stringify(ex), pid), resetDraw(db, g.id));
+          stmts.push(db.prepare('UPDATE participants SET exclusions = ? WHERE id = ?').bind(JSON.stringify(ex), pid), ...resetDraw(db, g.id));
         }
         if (stmts.length) await db.batch(stmts);
       } else return json(405, { error: 'Método no permitido' });
@@ -138,7 +164,7 @@ export async function handleApi(request, env) {
         if (JSON.stringify([...ex].sort()) !== JSON.stringify([...p.exclusions].sort()))
           stmts.push(db.prepare('UPDATE participants SET exclusions = ? WHERE id = ?').bind(JSON.stringify(ex), p.id));
       }
-      if (stmts.length) await db.batch([...stmts, resetDraw(db, g.id)]);
+      if (stmts.length) await db.batch([...stmts, ...resetDraw(db, g.id)]);
       return json(200, await adminView(db, g));
     }
     if (sub === 'draw' && method === 'POST') {
@@ -146,12 +172,54 @@ export async function handleApi(request, env) {
       if (ps.length < 2) return json(400, { error: 'Hacen falta al menos 2 participantes' });
       const r = draw(ps);
       if (!r) return json(400, { error: 'Con esas exclusiones no hay ningún sorteo posible. Quita alguna.' });
-      await db.batch(ps.map(p => db.prepare('UPDATE participants SET target_id = ? WHERE id = ?').bind(r[p.id], p.id)));
+      await db.batch([
+        ...ps.map(p => db.prepare('UPDATE participants SET target_id = ? WHERE id = ?').bind(r[p.id], p.id)),
+        clearMessages(db, g.id),
+        db.prepare('INSERT OR REPLACE INTO draw_versions (group_id, version) VALUES (?, ?)').bind(g.id, token()),
+      ]);
       return json(200, await adminView(db, g));
     }
   }
 
-  // Enlace de consulta (solo lectura): a quién regalo. No permite editar nada.
+  if ((method === 'GET' || method === 'POST') && (m = url.match(/^\/api\/(p|e)\/(\w+)\/messages$/))) {
+    const fromGiver = m[1] === 'p' ? 1 : 0;
+    // El enlace determina el hilo y el rol. La respuesta nunca incluye la identidad de quien regala.
+    const thread = `SELECT giver.id AS giver_id, giver.group_id, recipient.name AS recipient_name,
+        COALESCE(draw_versions.version, giver.group_id) AS version
+      FROM participants AS giver
+      JOIN participants AS recipient ON recipient.id = giver.target_id AND recipient.group_id = giver.group_id
+      LEFT JOIN draw_versions ON draw_versions.group_id = giver.group_id
+      WHERE ${fromGiver ? 'giver.token' : 'recipient.edit_token'} = ?
+        AND NOT EXISTS (SELECT 1 FROM participants WHERE group_id = giver.group_id AND target_id IS NULL)`;
+    if (method === 'POST') {
+      const message = typeof body?.text === 'string' ? body.text.trim() : '';
+      if (!message || message.length > 1000) return json(400, { error: 'Escribe un mensaje de entre 1 y 1000 caracteres.' });
+      const result = await db.prepare(`INSERT INTO messages (group_id, giver_id, from_giver, text, sent_at)
+        SELECT group_id, giver_id, ?, ?, ? FROM (${thread}) WHERE version = ?`)
+        .bind(fromGiver, message, Date.now(), m[2], typeof body.version === 'string' ? body.version : '').run();
+      if (!result.meta.changes) return json(409, { error: 'El sorteo ha cambiado. Recarga la página antes de enviar.' });
+      return json(201, {});
+    }
+    const since = Number(requestUrl.searchParams.get('since'));
+    const { results } = await db.prepare(`SELECT thread.version, thread.recipient_name, messages.text, messages.from_giver, messages.sent_at,
+      MAX(messages.id) OVER () AS latest_id,
+      SUM(CASE WHEN messages.from_giver <> ? AND messages.id > CASE WHEN thread.version = ? THEN ? ELSE 0 END
+        THEN 1 ELSE 0 END) OVER () AS unread
+      FROM (${thread}) AS thread
+      LEFT JOIN messages ON messages.group_id = thread.group_id AND messages.giver_id = thread.giver_id
+      ORDER BY messages.id DESC LIMIT 100`).bind(fromGiver, requestUrl.searchParams.get('version') || '',
+        Number.isSafeInteger(since) && since > 0 ? since : 0, m[2]).all();
+    return json(200, {
+      version: results[0]?.version ?? null,
+      latestId: results[0]?.latest_id ?? 0,
+      unread: results[0]?.unread ?? 0,
+      ...(fromGiver && { recipient: results[0]?.recipient_name ?? null }),
+      messages: results.reverse().filter(row => row.text !== null)
+        .map(row => ({ text: row.text, mine: row.from_giver === fromGiver, sentAt: row.sent_at })),
+    });
+  }
+
+  // Enlace de consulta: a quién regalo.
   if (method === 'GET' && (m = url.match(/^\/api\/p\/(\w+)$/))) {
     const row = await db.prepare('SELECT * FROM participants WHERE token = ?').bind(m[1]).first();
     if (!row) return json(404, { error: 'Enlace no válido' });

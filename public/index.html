@@ -4,106 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amigo invisible</title>
-<style>
-  /* Papel, tinta y un sello rojo. Sin esquinas redondeadas, sin degradados. */
-  :root { --paper:#ece3d0; --sheet:#f6f0e2; --ink:#232b27; --muted:#666659; --seal:#9e3a26; --kraft:#d6b883; --gap:max(18px, env(safe-area-inset-left)); }
-  * { box-sizing:border-box; }
-  html { -webkit-text-size-adjust:100%; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:18px/1.55 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif; }
-  main { max-width:1440px; margin:0 auto; padding:20px var(--gap) 56px; }
-  main.narrow { max-width:1100px; }
-  a { color:var(--seal); text-underline-offset:3px; }
-  h1 { margin:0 0 22px; padding-bottom:12px; border-bottom:4px double var(--ink); font-size:clamp(1.9rem,9vw,2.7rem); line-height:1.05; font-weight:700; letter-spacing:-.01em; }
-  h1 a { color:inherit; text-decoration:none; } h1 em { color:var(--seal); }
-  h2 { margin:0 0 6px; font-size:1.55rem; line-height:1.2; }
-  h3 { margin:0 0 4px; font-size:1.2rem; }
-  .card { padding:20px 0 24px; border-top:1px solid var(--ink); }
-  .card:first-of-type { border-top:0; padding-top:4px; }
-  p { margin:.5em 0; }
-  .muted { color:var(--muted); font-size:.92rem; line-height:1.45; }
-  .lbl { margin:14px 0 0; font:600 .72rem/1.2 system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-  .err { color:var(--seal); }
-
-  input, textarea, button, .filebtn { font:inherit; border-radius:0; }
-  input[type=text], input[type=password], textarea { width:100%; padding:11px 2px; color:var(--ink); background:transparent; border:0; border-bottom:1.5px solid var(--ink); font-size:1.05rem; -webkit-appearance:none; }
-  textarea { padding:10px; background:var(--sheet); border:1.5px solid var(--ink); resize:vertical; }
-  ::placeholder { color:#8d8a78; font-style:italic; }
-  :focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
-  /* En los campos de texto, el foco engrosa la línea de tinta en vez de dibujar un recuadro */
-  input[type=text]:focus-visible, input[type=password]:focus-visible { outline:0; box-shadow:0 2px 0 0 var(--ink); }
-  textarea:focus-visible { outline:0; background:var(--sheet); box-shadow:inset 0 0 0 1px var(--ink); }
-  button, .filebtn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 18px; border:1.5px solid var(--ink); background:var(--ink); color:var(--sheet); cursor:pointer;
-    font:600 .8rem/1 system-ui,sans-serif; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; }
-  button:active { transform:translateY(1px); }
-  button.sec, .filebtn { background:transparent; color:var(--ink); }
-  button.danger { background:transparent; color:var(--seal); border-color:var(--seal); }
-  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:12px; }
-  .row > input[type=text], .row > input[type=password] { flex:1 1 200px; width:auto; }
-  [hidden] { display:none !important; }
-  .row > button, .row > a { flex:1 1 130px; } .row > a button { width:100%; }
-  .row > span { flex:1 1 100%; }
-
-  details { border-bottom:1px dotted var(--ink); }
-  summary { display:flex; justify-content:space-between; align-items:center; min-height:56px; font-size:1.2rem; font-weight:600; cursor:pointer; list-style:none; }
-  summary::-webkit-details-marker { display:none; }
-  summary::after { content:"+"; font:300 1.8rem/1 system-ui,sans-serif; }
-  details[open] > summary::after { content:"\2212"; }
-  details > div { padding:0 0 18px; }
-  label.chk { display:flex; align-items:center; gap:14px; min-height:46px; border-bottom:1px dotted #b9b19a; }
-  label.chk input { width:22px; height:22px; accent-color:var(--ink); flex:none; }
-  .link { margin-top:4px; padding:9px 10px; border:1px dashed var(--ink); background:var(--sheet); font:.78rem/1.4 ui-monospace,Menlo,Consolas,monospace; word-break:break-all; user-select:all; }
-
-  /* Etiqueta de regalo de papel de estraza para el sorteo */
-  .tag { position:relative; margin:18px 0 8px; padding:34px 18px 22px 22px; text-align:center; background:var(--kraft);
-    clip-path:polygon(30px 0,100% 0,100% 100%,0 100%,0 30px); }
-  .tag::before { content:""; position:absolute; top:11px; left:34px; width:12px; height:12px; border-radius:50%; background:var(--paper); box-shadow:inset 0 0 0 2px #00000030; }
-  .tag small { display:block; font:600 .72rem/1.2 system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; }
-  .tag strong { display:block; margin-top:6px; font-size:clamp(2rem,11vw,3rem); line-height:1.1; font-style:italic; overflow-wrap:anywhere; }
-
-  .gift { display:flex; gap:14px; padding:14px 0; border-top:1px dotted var(--ink); }
-  .gift img { width:104px; height:104px; object-fit:cover; flex:none; border:1.5px solid var(--ink); cursor:zoom-in; }
-  .gift .info { flex:1; min-width:0; overflow-wrap:anywhere; }
-  .edit { margin:16px 0; padding:4px 14px 16px; background:var(--sheet); border:1.5px solid var(--ink); }
-  .edit input[type=text] { background:transparent; }
-  .edit textarea { margin-top:8px; background:var(--paper); }
-  .edit img { display:block; width:120px; height:120px; object-fit:cover; margin:12px 0 0; border:1.5px solid var(--ink); }
-  .filebtn input { display:none; }
-  .mutual { margin:8px 0 14px; font-size:.95rem; border-bottom:0; min-height:40px; }
-  .matrix { overflow-x:auto; margin:0 -2px; padding-bottom:6px; }
-  .matrix table { border-collapse:collapse; }
-  .matrix th, .matrix td { padding:0; border:1px solid #b9b19a; }
-  .matrix .rowh { position:sticky; left:0; z-index:1; background:var(--paper); padding:0 12px 0 4px; text-align:left; font-weight:600; font-size:.95rem; white-space:nowrap; border-right:1.5px solid var(--ink); }
-  .matrix .corner { border:0; border-bottom:1.5px solid var(--ink); position:sticky; left:0; background:var(--paper); }
-  .matrix .col { height:112px; width:42px; min-width:42px; vertical-align:bottom; border-bottom:1.5px solid var(--ink); font-weight:600; font-size:.88rem; }
-  .matrix .col div { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; max-height:106px; overflow:hidden; text-overflow:ellipsis; margin:0 auto 6px; }
-  .matrix td { width:42px; height:42px; text-align:center; }
-  .matrix td label { display:flex; align-items:center; justify-content:center; width:100%; height:42px; cursor:pointer; }
-  .matrix td input { width:22px; height:22px; accent-color:var(--ink); margin:0; }
-  .matrix td.self { background:repeating-linear-gradient(135deg, transparent 0 5px, #b9b19a 5px 6px); }
-  .matrix tbody tr:hover td:not(.self), .matrix tbody tr:hover .rowh { background:#e0d6bd; }
-  /* Escritorio: aprovecha el ancho con dos columnas */
-  @media (min-width:900px) {
-    body { font-size:19px; }
-    main { padding-top:36px; }
-    .cols { display:grid; grid-template-columns:minmax(340px,5fr) minmax(0,7fr); column-gap:56px; align-items:start; }
-    .cols > div > .card:first-child { border-top:0; padding-top:4px; }
-    .cols > div + div { border-left:1px solid var(--ink); padding-left:56px; margin-left:-28px; }
-    .home { display:grid; grid-template-columns:1fr 1fr; column-gap:56px; align-items:start; }
-    .home .card { border-top:0; padding-top:4px; }
-    .items { display:grid; grid-template-columns:1fr 1fr; column-gap:20px; }
-    .gifts { display:grid; grid-template-columns:1fr 1fr; column-gap:32px; }
-    .row > button, .row > a { flex:0 1 auto; min-width:140px; }
-    .row > a button { width:auto; }
-  }
-  @media (min-width:1250px) { .items, .gifts { grid-template-columns:repeat(3,1fr); } .gifts { column-gap:24px; } }
-  @media (max-width:420px) { .gift img { width:84px; height:84px; } body { font-size:17px; } }
-</style>
+<meta name="theme-color" content="#fff9ed">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main><h1><a href="/">Amigo <em>invisible</em></a></h1><div id="app"></div></main>
+<header><div class="top-inner">
+  <a class="brand" href="/"><img src="/art/logo.webp" alt="Amigo invisible" width="480" height="240"></a>
+  <button type="button" id="new-mail" class="new-mail" hidden>
+    <img src="/art/sobre-icono.webp" alt="" width="48" height="32"><span></span>
+  </button>
+</div></header>
+<main><div id="app"></div></main>
+<dialog id="mail-dialog" class="mail-dialog" aria-labelledby="mail-title">
+  <img class="mail-art" src="/art/sobre.webp" alt="" width="720" height="480" loading="lazy">
+  <div class="mail-content">
+    <h2 id="mail-title"></h2>
+    <div class="row"><button type="button" id="read-mail" autofocus>Leer mensajes</button>
+      <form method="dialog"><button class="sec">Más tarde</button></form></div>
+  </div>
+</dialog>
+<dialog id="gift-details" class="mail-dialog gift-details" aria-labelledby="gift-details-title">
+  <div class="dialog-form">
+    <h2 id="gift-details-title"></h2>
+    <img class="gift-detail-image" alt="Foto del regalo" hidden>
+    <p class="gift-detail-text" hidden></p>
+    <a class="gift-detail-link" target="_blank" rel="noopener noreferrer" hidden>Ver en la tienda</a>
+    <form method="dialog" class="row"><button class="sec" autofocus>Cerrar</button></form>
+  </div>
+</dialog>
 <script>
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const budgetLabel = value => value.includes('€') ? value : value + ' €';
 const pw = {
   get() { try { return sessionStorage.getItem('pw') || ''; } catch { return ''; } },
   set(v) { try { sessionStorage.setItem('pw', v); } catch {} },
@@ -126,8 +58,8 @@ async function requireLogin() {
     try { await api('GET', '/api/auth'); return; } catch (e) {
       if (!e.needPassword) throw e;
       await new Promise(done => {
-        $app.innerHTML = `<div class="card"><h2>Acceso</h2><p class="muted">Esta página está protegida con contraseña.</p>
-          <div class="row"><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password"></div>
+        $app.innerHTML = `<div class="card access"><h1>Acceso</h1><p class="muted">Esta página está protegida con contraseña.</p>
+          <div class="row"><input id="pw" aria-label="Contraseña" type="password" placeholder="Contraseña" autocomplete="current-password"></div>
           <div class="row"><button id="ok">Entrar</button></div>${tried ? '<p class="err">Contraseña incorrecta</p>' : ''}</div>`;
         const go = () => { pw.set(document.getElementById('pw').value); tried = true; done(); };
         document.getElementById('ok').onclick = go;
@@ -145,12 +77,15 @@ async function home() {
   let groups = store.get();
   // Con contraseña, la lista sale del servidor y es la misma en todos los dispositivos
   try { const r = await api('GET', '/api/groups'); if (r.groups) groups = r.groups.map(x => ({ t: x.adminToken, name: x.name })); } catch {}
-  $app.innerHTML = `<div class="home">
+  $app.innerHTML = `<section class="hero">
+    <div><h1>Amigo invisible</h1><p>Organiza el sorteo navideño, comparte las listas de deseos y guarda la sorpresa hasta el último momento.</p></div>
+    <div class="gift-art" aria-hidden="true"><i></i><i></i><i></i></div>
+  </section><div class="home">
     <div class="card"><h2>Crear un grupo</h2>
       <p class="muted">Un grupo por familia (por ejemplo «Mi familia» y «Familia de mi mujer»).</p>
-      <div class="row"><input id="name" type="text" placeholder="Nombre de la familia"><input id="budget" type="text" placeholder="Presupuesto (ej. 20 €)"></div>
-      <div class="row"><button id="go">Crear</button></div></div>
-    ${groups.length ? `<div class="card"><h2>Tus grupos</h2>${groups.map(g => `<p><a href="/a/${g.t}">${esc(g.name)}</a></p>`).join('')}</div>` : ''}</div>`;
+      <div class="row"><input id="name" aria-label="Nombre del grupo" type="text" placeholder="Nombre de la familia"><input id="budget" aria-label="Presupuesto" type="text" placeholder="Presupuesto (ej. 20 €)"></div>
+      <div class="row"><button id="go">Crear grupo</button></div></div>
+    ${groups.length ? `<div class="card"><h2>Tus grupos</h2>${groups.map(g => `<a class="group-link" href="/a/${g.t}">${esc(g.name)}</a>`).join('')}</div>` : ''}</div>`;
   document.getElementById('go').onclick = guard(async () => {
     const name = document.getElementById('name').value;
     const { adminToken } = await api('POST', '/api/groups', { name, budget: document.getElementById('budget').value });
@@ -175,20 +110,20 @@ async function admin(t) {
   };
   syncEx(true);
   const render = () => {
-    $app.innerHTML = `<div class="cols"><div>
-    <div class="card"><h2>${esc(g.name)}</h2>
-      <p class="lbl">Nombre y presupuesto</p><div class="row" style="margin-top:0"><input id="gname" type="text" value="${esc(g.name)}"><input id="gbudget" type="text" value="${esc(g.budget)}" placeholder="Presupuesto (ej. 20 €)"><button class="sec" id="gsave">Guardar</button></div>
+    $app.innerHTML = `<div class="page-heading"><h1>${esc(g.name)}</h1></div><div class="cols"><div>
+    <div class="card"><h2>Datos del grupo</h2>
+      <p class="lbl">Nombre y presupuesto</p><div class="row" style="margin-top:0"><input id="gname" aria-label="Nombre del grupo" type="text" value="${esc(g.name)}"><input id="gbudget" aria-label="Presupuesto" type="text" value="${esc(g.budget)}" placeholder="Presupuesto (ej. 20 €)"><button class="sec" id="gsave">Guardar</button></div>
       <p class="muted">Guarda esta página en favoritos: es tu enlace de administrador. El sorteo no se muestra aquí, así que tú también puedes participar sin saber quién le toca a quién.</p></div>
     <div class="card"><h3>Participantes (${g.participants.length})</h3>
-      <div class="row"><input id="pname" type="text" placeholder="Nombre"><button id="padd">Añadir</button></div>
+      <div class="row"><input id="pname" aria-label="Nombre del participante" type="text" placeholder="Nombre"><button id="padd">Añadir</button></div>
       ${g.participants.map(p => `
       <details class="p" data-id="${p.id}"><summary>${esc(p.name)}</summary>
         <div>
           <p class="muted">Regalos que ha pedido: ${p.giftCount}. Cada persona los añade desde su enlace de edición.</p>
           ${(() => {
             const edit = origin + '/e/' + p.editToken, view = origin + '/p/' + p.token;
-            const msg = `Hola ${p.name}, te cuento lo del amigo invisible «${g.name}»${g.budget ? ` (presupuesto: ${g.budget})` : ''}.\n\n1) Apunta aquí los regalos que te gustaría recibir. Puedes cambiarlos cuando quieras:\n${edit}\n\n2) Cuando se haga el sorteo, aquí verás a quién le haces el regalo y lo que le gustaría:\n${view}`;
-            return `<div class="row" style="margin-top:12px"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><button type="button">Enviar por WhatsApp</button></a>
+            const msg = `Hola ${p.name}, te cuento lo del amigo invisible «${g.name}»${g.budget ? ` (presupuesto: ${budgetLabel(g.budget)})` : ''}.\n\n1) Apunta aquí los regalos que te gustaría recibir. Puedes cambiarlos cuando quieras:\n${edit}\n\n2) Cuando se haga el sorteo, aquí verás a quién le haces el regalo y lo que le gustaría:\n${view}`;
+            return `<div class="row" style="margin-top:12px"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="action">Enviar por WhatsApp</a>
               <button class="sec copy" data-text="${esc(msg)}">Copiar mensaje</button></div>
               <p class="muted">Un solo mensaje con los dos enlaces, solo para ${esc(p.name)}.</p>
               ${[['Enlace para editar sus regalos', edit], ['Enlace para ver a quién le regala', view]].map(([label, url]) => `
@@ -209,11 +144,11 @@ async function admin(t) {
           : `<td><label><input type="checkbox" data-p="${p.id}" value="${o.id}" aria-label="${esc(p.name)} no regala a ${esc(o.name)}" ${ex[p.id].includes(o.id) ? 'checked' : ''}></label></td>`).join('')}</tr>`).join('')}</tbody>
       </table></div>
       <div class="row"><button id="exsave">Guardar exclusiones</button></div>`}</div>
-    <div class="card"><h3>Sorteo</h3>
-      <p>${g.drawn ? 'Sorteo hecho. Los enlaces ya muestran a quién regala cada uno.' : 'Aún sin sortear.'}</p>
+    <div class="card draw-card"><h2>Sorteo</h2>
+      <p class="draw-status">${g.drawn ? 'Sorteo hecho. Los enlaces ya muestran a quién regala cada uno.' : 'Aún sin sortear.'}</p>
       <button id="draw">${g.drawn ? 'Repetir sorteo' : 'Hacer sorteo'}</button>
       ${g.drawn ? '<p class="muted">Repetir el sorteo cambia todos los resultados. Si añades o quitas gente o cambias exclusiones, hay que sortear de nuevo.</p>' : ''}</div>
-    <div class="card"><button class="danger" id="delg">Borrar este grupo</button></div>
+    <div class="group-actions"><button class="danger" id="delg">Borrar este grupo</button></div>
     </div></div>`;
 
     const update = (fn, fromServer) => guard(async () => { g = await fn(); syncEx(fromServer); const open = [...document.querySelectorAll('details[open]')].map(d => d.dataset.id); render(); open.forEach(i => { const d = document.querySelector(`details[data-id="${i}"]`); if (d) d.open = true; }); });
@@ -259,10 +194,26 @@ async function admin(t) {
 
 // ---------- Participante ----------
 const safeUrl = u => /^https?:\/\//i.test(u) ? u : '';
-const giftHtml = i => `<div class="gift">${i.photo ? `<img src="${i.photo}" alt="" onclick="window.open(this.src)">` : ''}
-  <div class="info"><b>${esc(i.title || 'Regalo')}</b>
-  ${safeUrl(i.url) ? `<br><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Ver enlace →</a>` : ''}
-  ${i.details ? `<br>${esc(i.details).replace(/\n/g, '<br>')}` : ''}</div></div>`;
+const giftHtml = (item, index) => `<button type="button" class="gift" data-view-gift="${index}" aria-haspopup="dialog">
+  ${item.photo ? `<img src="${esc(item.photo)}" alt="">` : ''}
+  <span class="info"><b>${esc(item.title || 'Regalo')}</b><span class="gift-hint">Ver detalles</span></span>
+</button>`;
+
+function showGift(item) {
+  const dialog = document.getElementById('gift-details');
+  dialog.querySelector('h2').textContent = item.title || 'Regalo';
+  const image = dialog.querySelector('img');
+  image.hidden = !item.photo;
+  if (item.photo) image.src = item.photo; else image.removeAttribute('src');
+  const details = dialog.querySelector('p');
+  details.textContent = item.details || '';
+  details.hidden = !item.details;
+  const link = dialog.querySelector('a');
+  const url = safeUrl(item.url);
+  link.hidden = !url;
+  if (url) link.href = url; else link.removeAttribute('href');
+  dialog.showModal();
+}
 
 // Reduce la foto a un JPEG pequeño para que no pese
 const shrink = file => new Promise((ok, ko) => {
@@ -277,18 +228,137 @@ const shrink = file => new Promise((ok, ko) => {
   img.src = u;
 });
 
+const messageDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+
+function messagePanel(box, url, title, fromGiver) {
+  const mail = document.getElementById('new-mail');
+  const dialog = document.getElementById('mail-dialog');
+  const storageKey = 'read:' + url;
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+  let notified;
+  let latestId = 0;
+  box.innerHTML = `<div class="card">
+    <h2 tabindex="-1">${title}</h2>
+    <p class="muted">Los mensajes solo se muestran en los enlaces personales de esta conversación.</p>
+    <div class="chat" data-messages></div>
+    <form>
+      <label class="lbl">Mensaje<textarea name="message" rows="3" maxlength="1000" required></textarea></label>
+      <div class="row"><button disabled>Enviar</button></div>
+    </form>
+    <button type="button" class="sec refresh-chat">Actualizar mensajes</button>
+    <p class="muted" role="status"></p>
+  </div>`;
+  const form = box.querySelector('form');
+  const input = form.elements.message;
+  const send = form.querySelector('button');
+  const reload = box.querySelector('button[type="button"]');
+  const status = box.querySelector('[role="status"]');
+  const list = box.querySelector('[data-messages]');
+  const heading = box.querySelector('h2');
+  let version, pending = false;
+  const updateMail = count => {
+    mail.hidden = !count;
+    const message = count === 1 ? '1 mensaje nuevo' : count + ' mensajes nuevos';
+    mail.querySelector('span').textContent = 'Tienes ' + message;
+    document.getElementById('mail-title').textContent = 'Tienes ' + message +
+      (fromGiver ? ' de quien recibe el regalo' : ' de tu amigo invisible');
+    if (!count && dialog.open) dialog.close();
+  };
+  const markRead = () => {
+    if (!version || !latestId) return;
+    seen = { version, latestId };
+    try { localStorage.setItem(storageKey, JSON.stringify(seen)); } catch {}
+    updateMail(0);
+  };
+  const openChat = () => {
+    markRead();
+    heading.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'start' });
+  };
+  mail.onclick = openChat;
+  document.getElementById('read-mail').onclick = openChat;
+  const refresh = async ({ notify = false, read = false } = {}) => {
+    const params = new URLSearchParams({ version: seen.version || '', since: seen.latestId || 0 });
+    const data = await api('GET', url + '?' + params);
+    const discarded = version && version !== data.version && input.value;
+    if (discarded) input.value = '';
+    version = data.version;
+    latestId = data.latestId;
+    heading.textContent = data.recipient ? 'Conversación con ' + data.recipient : title;
+    form.hidden = !version;
+    list.innerHTML = data.messages.map(message => {
+      const giver = message.mine === fromGiver;
+      const label = message.mine ? 'Tú' : fromGiver ? 'Quien recibe el regalo' : 'Tu amigo invisible';
+      const date = Number.isFinite(message.sentAt) ? new Date(message.sentAt) : null;
+      return `<div class="chat-message ${giver ? 'giver' : 'recipient'}">
+        <img class="chat-avatar" src="/avatars/${giver ? 'regala' : 'recibe'}.webp" width="52" height="52" alt="">
+        <div class="chat-bubble">
+          <div class="chat-meta"><b>${label}</b>
+            ${date ? `<time datetime="${date.toISOString()}">${messageDate.format(date)}</time>` : ''}</div>
+          <div>${esc(message.text).replace(/\n/g, '<br>')}</div>
+        </div>
+      </div>`;
+    }).join('');
+    status.textContent = discarded ? 'El sorteo ha cambiado. Se ha descartado el borrador.'
+      : !version ? 'Los mensajes estarán disponibles después del sorteo.'
+      : data.messages.length ? '' : 'Todavía no hay mensajes.';
+    if (read) {
+      markRead();
+      updateMail(0);
+    } else {
+      updateMail(seen.version === version && seen.latestId >= latestId ? 0 : data.unread);
+      const notification = version + ':' + latestId;
+      if (notify && !mail.hidden && notified !== notification) {
+        notified = notification;
+        if (!dialog.open) dialog.showModal();
+      }
+    }
+  };
+  const busy = async action => {
+    if (pending) return;
+    pending = true;
+    send.disabled = reload.disabled = true;
+    try { await action(); } catch (error) { status.textContent = error.message; }
+    finally { pending = false; send.disabled = !version; reload.disabled = false; }
+  };
+  reload.onclick = () => busy(() => refresh({ read: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') busy(() => refresh({ notify: true }));
+  });
+  form.onsubmit = event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    busy(async () => {
+      await api('POST', url, { text, version });
+      input.value = '';
+      await refresh({ read: true });
+      status.textContent = 'Mensaje enviado.';
+    });
+  };
+  busy(() => refresh({ notify: true }));
+}
+
 async function person(t) {
   const url = '/api/p/' + t;
   let d;
   try { d = await api('GET', url); } catch (e) { $app.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  $app.innerHTML = '<section id="assignment"></section><section id="messages"></section>';
+  const assignment = document.getElementById('assignment');
   const show = () => {
-    $app.innerHTML = `<div class="card"><h2>Hola, ${esc(d.name)}</h2><p class="muted">Amigo invisible «${esc(d.group)}»${d.budget ? ` · Presupuesto: <b>${esc(d.budget)}</b>` : ''}</p>
+    assignment.innerHTML = `<div class="card"><h1>Hola, ${esc(d.name)}</h1><p class="muted">Amigo invisible «${esc(d.group)}»${d.budget ? ` · Presupuesto: <b>${esc(budgetLabel(d.budget))}</b>` : ''}</p>
       ${d.target ? `<div class="tag"><small>Le haces el regalo a</small><strong>${esc(d.target.name)}</strong></div>
         <p class="lbl">Lo que le gustaría</p>${d.target.wishlist.length ? '<div class="gifts">' + d.target.wishlist.map(giftHtml).join('') + '</div>' : '<p class="muted">Aún no ha puesto nada. Vuelve a mirar más tarde.</p>'}
         <p class="muted">Su lista puede cambiar: se actualiza cada vez que abres esta página.</p>`
         : '<p>El sorteo todavía no se ha hecho. Vuelve a abrir este enlace más tarde.</p>'}</div>`;
   };
+  assignment.onclick = event => {
+    const card = event.target.closest('[data-view-gift]');
+    if (card) showGift(d.target.wishlist[Number(card.dataset.viewGift)]);
+  };
   show();
+  messagePanel(document.getElementById('messages'), url + '/messages', 'Escribe a quien le regalas', true);
   // Al volver a la pestaña, se actualiza la lista de la persona a la que regalas
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible') return;
@@ -300,42 +370,131 @@ async function editor(t) {
   const url = '/api/e/' + t;
   let d;
   try { d = await api('GET', url); } catch (e) { $app.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  let items = d.wishlist.map(i => ({ ...i }));
+  let items = d.wishlist;
   $app.innerHTML = `
-    <div class="card"><h2>Hola, ${esc(d.name)}</h2><p class="muted">Amigo invisible «${esc(d.group)}»${d.budget ? ` · Presupuesto: <b>${esc(d.budget)}</b>` : ''}</p>
-      <h3>Mi lista de deseos</h3><p class="muted">Añade regalos con enlace, foto y detalles (talla, color…). Puedes volver a este enlace cuando quieras para añadir, cambiar o quitar regalos; quien te toque verá siempre la versión más reciente. No lo compartas: con él se puede editar tu lista.</p>
+    <div class="card"><h1>Hola, ${esc(d.name)}</h1><p class="muted">Amigo invisible «${esc(d.group)}»${d.budget ? ` · Presupuesto: <b>${esc(budgetLabel(d.budget))}</b>` : ''}</p>
+      <h2>Mi lista de deseos</h2><p class="muted">Añade regalos con enlace, foto y detalles (talla, color…). Puedes volver a este enlace cuando quieras para añadir, cambiar o quitar regalos; quien te toque verá siempre la versión más reciente. No lo compartas: con él se puede editar tu lista.</p>
       <div id="items" class="items"></div>
-      <div class="row"><button class="sec" id="add">+ Añadir regalo</button><button id="save">Guardar</button><span id="ok" class="muted"></span></div></div>`;
+      <div class="row"><button id="add">+ Añadir regalo</button><span id="gift-limit" class="muted" hidden>Has alcanzado el máximo de 15 regalos.</span><span id="gift-status" class="muted" role="status"></span></div></div>
+    <dialog id="gift-dialog" class="mail-dialog gift-dialog" aria-labelledby="gift-title">
+      <form class="dialog-form">
+        <h2 id="gift-title"></h2>
+        <label class="lbl">Nombre del regalo<input name="title" type="text" maxlength="100" autofocus></label>
+        <label class="lbl">Enlace de la tienda<input name="url" type="text" inputmode="url" maxlength="500" placeholder="https://…"></label>
+        <label class="lbl">Detalles<textarea name="details" rows="3" maxlength="500" placeholder="Talla, color o modelo"></textarea></label>
+        <img class="gift-preview" alt="Foto del regalo" hidden>
+        <div class="row"><label class="filebtn">Elegir foto<input name="photo" type="file" accept="image/*"></label><button class="sec" id="remove-photo" type="button" hidden>Quitar foto</button></div>
+        <p class="err" role="alert" hidden></p>
+        <div class="row"><button>Guardar regalo</button><button class="sec" id="cancel-gift" type="button">Cancelar</button></div>
+      </form>
+    </dialog>
+    <section id="messages"></section>`;
+  messagePanel(document.getElementById('messages'), url + '/messages', 'Mensajes de quien te regala', false);
   const box = document.getElementById('items');
-  const draw = () => {
-    box.innerHTML = items.map((i, n) => `<div class="edit" data-n="${n}"><p class="lbl">Regalo n.º ${n + 1}</p>
-      <input type="text" class="t" placeholder="¿Qué quieres? (ej. Zapatillas running)" value="${esc(i.title)}">
-      <input type="text" class="u" placeholder="Enlace de la tienda (https://…)" value="${esc(i.url)}">
-      <textarea class="x" rows="2" placeholder="Detalles: talla, color, modelo…">${esc(i.details)}</textarea>
-      ${i.photo ? `<img src="${i.photo}" alt="">` : ''}
-      <div class="row"><label class="filebtn">${i.photo ? 'Cambiar foto' : 'Añadir foto'}<input type="file" class="f" accept="image/*"></label>
-      ${i.photo ? '<button class="sec rp">Quitar foto</button>' : ''}<button class="danger rm">Eliminar</button></div></div>`).join('');
-    box.querySelectorAll('.edit').forEach(e => {
-      const i = items[e.dataset.n];
-      e.querySelector('.t').oninput = ev => i.title = ev.target.value;
-      e.querySelector('.u').oninput = ev => i.url = ev.target.value;
-      e.querySelector('.x').oninput = ev => i.details = ev.target.value;
-      e.querySelector('.rm').onclick = () => { items.splice(e.dataset.n, 1); draw(); };
-      const rp = e.querySelector('.rp'); if (rp) rp.onclick = () => { i.photo = ''; draw(); };
-      e.querySelector('.f').onchange = guard(async ev => { if (ev.target.files[0]) { i.photo = await shrink(ev.target.files[0]); draw(); } });
+  const dialog = document.getElementById('gift-dialog');
+  const form = dialog.querySelector('form');
+  const fields = form.elements;
+  const preview = form.querySelector('.gift-preview');
+  const removePhoto = document.getElementById('remove-photo');
+  const cancel = document.getElementById('cancel-gift');
+  const error = form.querySelector('[role="alert"]');
+  const add = document.getElementById('add');
+  const limit = document.getElementById('gift-limit');
+  const status = document.getElementById('gift-status');
+  let index, photo, pending = false;
+  const showError = message => { error.textContent = message; error.hidden = !message; };
+  const showPhoto = value => {
+    photo = value;
+    if (photo) preview.src = photo; else preview.removeAttribute('src');
+    preview.hidden = removePhoto.hidden = !photo;
+  };
+  const busy = async action => {
+    if (pending) return;
+    pending = true;
+    for (const field of fields) field.disabled = true;
+    try { await action(); } finally {
+      pending = false;
+      for (const field of fields) field.disabled = false;
+    }
+  };
+  const render = () => {
+    box.innerHTML = items.length ? items.map((item, n) => `<article class="saved-gift">
+      ${giftHtml(item, n)}
+      <div class="row"><button class="sec" data-edit="${n}">Editar</button><button class="danger" data-remove="${n}">Eliminar</button></div>
+    </article>`).join('') : '<p class="muted">Todavía no has añadido regalos.</p>';
+    add.disabled = items.length >= 15;
+    limit.hidden = !add.disabled;
+  };
+  const save = async (wishlist, message) => {
+    items = (await api('PUT', url, { wishlist })).wishlist;
+    render();
+    status.textContent = message;
+  };
+  const open = n => {
+    if (pending) return;
+    index = n;
+    const item = items[n];
+    form.reset();
+    fields.namedItem('title').value = item?.title || '';
+    fields.url.value = item?.url || '';
+    fields.details.value = item?.details || '';
+    showPhoto(item?.photo || '');
+    showError('');
+    document.getElementById('gift-title').textContent = item ? 'Editar regalo' : 'Añadir regalo';
+    dialog.showModal();
+  };
+  add.onclick = () => open(items.length);
+  cancel.onclick = () => dialog.close();
+  dialog.oncancel = event => { if (pending) event.preventDefault(); };
+  removePhoto.onclick = () => { fields.photo.value = ''; showPhoto(''); };
+  fields.photo.onchange = () => {
+    const file = fields.photo.files[0];
+    if (!file) return;
+    busy(async () => {
+      try {
+        const image = await shrink(file);
+        if (image.length > 250000) throw new Error('La foto es demasiado grande. Elige otra imagen.');
+        showPhoto(image);
+        showError('');
+      } catch (failure) { showError(failure.message); }
     });
   };
-  draw();
-  document.getElementById('add').onclick = () => { if (items.length >= 15) return alert('Máximo 15 regalos'); items.push({ title: '', url: '', details: '', photo: '' }); draw(); };
-  document.getElementById('save').onclick = guard(async () => {
-    const r = await api('PUT', url, { wishlist: items });
-    items = r.wishlist.map(i => ({ ...i })); draw();
-    document.getElementById('ok').textContent = 'Guardado';
-  });
+  form.onsubmit = event => {
+    event.preventDefault();
+    const item = { title: fields.namedItem('title').value.trim(), url: fields.url.value.trim(), details: fields.details.value.trim(), photo };
+    if (item.url && !safeUrl(item.url)) return showError('El enlace debe empezar por https:// o http://.');
+    if (!Object.values(item).some(Boolean)) return showError('Añade al menos un dato del regalo.');
+    busy(async () => {
+      try {
+        const wishlist = [...items];
+        wishlist[index] = item;
+        await save(wishlist, 'Regalo guardado.');
+        dialog.close();
+        box.querySelector(`[data-edit="${index}"]`)?.focus();
+      } catch (failure) { showError(failure.message); }
+    });
+  };
+  box.onclick = event => {
+    const card = event.target.closest('[data-view-gift]');
+    if (card) {
+      showGift(items[Number(card.dataset.viewGift)]);
+      return;
+    }
+    const { edit, remove } = event.target.dataset;
+    if (edit !== undefined) open(Number(edit));
+    if (remove === undefined || pending || !confirm('¿Eliminar este regalo?')) return;
+    busy(async () => {
+      try {
+        await save(items.filter((_, n) => n !== Number(remove)), 'Regalo eliminado.');
+        add.focus();
+      } catch (failure) { status.textContent = failure.message; }
+    });
+  };
+  render();
 }
 
 const m = location.pathname.match(/^\/(a|p|e)\/(\w+)/);
-if (m && m[1] !== 'a') document.querySelector('main').classList.add('narrow');
+if (m && m[1] !== 'a') document.body.classList.add('personal');
 if (!m) home(); else if (m[1] === 'a') admin(m[2]); else if (m[1] === 'e') editor(m[2]); else person(m[2]);
 </script>
 </body>
