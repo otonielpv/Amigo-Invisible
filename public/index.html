@@ -23,15 +23,6 @@
       <form method="dialog"><button class="sec">Más tarde</button></form></div>
   </div>
 </dialog>
-<dialog id="gift-details" class="mail-dialog gift-details" aria-labelledby="gift-details-title">
-  <div class="dialog-form">
-    <h2 id="gift-details-title"></h2>
-    <img class="gift-detail-image" alt="Foto del regalo" hidden>
-    <p class="gift-detail-text" hidden></p>
-    <a class="gift-detail-link" target="_blank" rel="noopener noreferrer" hidden>Ver en la tienda</a>
-    <form method="dialog" class="row"><button class="sec" autofocus>Cerrar</button></form>
-  </div>
-</dialog>
 <script>
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -194,26 +185,13 @@ async function admin(t) {
 
 // ---------- Participante ----------
 const safeUrl = u => /^https?:\/\//i.test(u) ? u : '';
-const giftHtml = (item, index) => `<button type="button" class="gift" data-view-gift="${index}" aria-haspopup="dialog">
-  ${item.photo ? `<img src="${esc(item.photo)}" alt="">` : ''}
-  <span class="info"><b>${esc(item.title || 'Regalo')}</b><span class="gift-hint">Ver detalles</span></span>
-</button>`;
-
-function showGift(item) {
-  const dialog = document.getElementById('gift-details');
-  dialog.querySelector('h2').textContent = item.title || 'Regalo';
-  const image = dialog.querySelector('img');
-  image.hidden = !item.photo;
-  if (item.photo) image.src = item.photo; else image.removeAttribute('src');
-  const details = dialog.querySelector('p');
-  details.textContent = item.details || '';
-  details.hidden = !item.details;
-  const link = dialog.querySelector('a');
-  const url = safeUrl(item.url);
-  link.hidden = !url;
-  if (url) link.href = url; else link.removeAttribute('href');
-  dialog.showModal();
-}
+const giftHtml = item => `<div class="gift">
+  ${item.photo ? `<img src="${esc(item.photo)}" alt="Foto de ${esc(item.title || 'Regalo')}">` : ''}
+  <span class="info"><b>${esc(item.title || 'Regalo')}</b>
+    ${item.details ? `<span class="gift-description">${esc(item.details)}</span>` : ''}
+    ${safeUrl(item.url) ? `<a class="gift-link" href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">Ver en la tienda</a>` : ''}
+  </span>
+</div>`;
 
 // Reduce la foto a un JPEG pequeño para que no pese
 const shrink = file => new Promise((ok, ko) => {
@@ -353,10 +331,6 @@ async function person(t) {
         <p class="muted">Su lista puede cambiar: se actualiza cada vez que abres esta página.</p>`
         : '<p>El sorteo todavía no se ha hecho. Vuelve a abrir este enlace más tarde.</p>'}</div>`;
   };
-  assignment.onclick = event => {
-    const card = event.target.closest('[data-view-gift]');
-    if (card) showGift(d.target.wishlist[Number(card.dataset.viewGift)]);
-  };
   show();
   messagePanel(document.getElementById('messages'), url + '/messages', 'Escribe a quien le regalas', true);
   // Al volver a la pestaña, se actualiza la lista de la persona a la que regalas
@@ -475,11 +449,6 @@ async function editor(t) {
     });
   };
   box.onclick = event => {
-    const card = event.target.closest('[data-view-gift]');
-    if (card) {
-      showGift(items[Number(card.dataset.viewGift)]);
-      return;
-    }
     const { edit, remove } = event.target.dataset;
     if (edit !== undefined) open(Number(edit));
     if (remove === undefined || pending || !confirm('¿Eliminar este regalo?')) return;
